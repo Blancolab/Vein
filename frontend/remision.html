@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remisión – VEINRL</title>
+    <style>
+        :root {
+            --azul:     #3A7FC1;
+            --azul-osc: #2C6FAC;
+            --azul-cl:  #EBF4FF;
+            --negro:    #111827;
+            --gris-lin: #D1E4F5;
+            --gris-bg:  #F4F9FE;
+            --blanco:   #ffffff;
+            --texto:    #1e293b;
+        }
+        * { box-sizing:border-box; margin:0; padding:0; }
+
+        html, body {
+            height: 100%;
+            background: #b0c4d8;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: var(--texto);
+        }
+
+        body { padding: 10px; }
+
+        /* ── HOJA: tamaño fijo A4 proporcional, nunca crece ── */
+        .hoja {
+            width: 780px;
+            height: 1040px;
+            margin: 0 auto;
+            background: var(--blanco);
+            border-top: 5px solid var(--azul);
+            box-shadow: 0 10px 40px rgba(0,0,0,.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* corta todo lo que sobrepase */
+        }
+
+        /* Encabezado */
+        .enc { display:flex; border-bottom:2px solid var(--azul); height:100px; flex-shrink:0; }
+        .enc-logo { width:180px; background:var(--azul-cl); border-right:2px solid var(--azul); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+        .enc-logo img { width:100%; height:100%; object-fit:cover; }
+        .enc-empresa { flex:1; padding:10px 15px; display:flex; flex-direction:column; justify-content:center; border-right:2px solid var(--azul); overflow:hidden; }
+        .enc-empresa .giro   { font-size:7.5px; font-weight:700; text-transform:uppercase; color:var(--azul-osc); }
+        .enc-empresa .nombre { font-size:20px; font-weight:900; color:var(--azul-osc); margin:2px 0; }
+        .enc-empresa .detalle{ font-size:9px; color:#4A5568; display:grid; grid-template-columns:1fr 1fr; gap:2px; }
+        .enc-foliofecha { width:140px; display:flex; flex-direction:column; flex-shrink:0; }
+        .folio-box  { background:var(--azul-osc); color:#fff; padding:6px; text-align:center; border-bottom:1px solid var(--azul); }
+        .folio-num  { font-size:20px; font-weight:900; display:block; }
+        .fecha-box  { background:var(--azul-cl); flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; }
+        .fecha-val  { font-size:10px; font-weight:700; color:var(--azul-osc); }
+
+        /* Banner tipo */
+        .tipo-banner { background:var(--azul-cl); border-bottom:1px solid var(--gris-lin); padding:4px 12px; font-size:9px; font-weight:800; color:var(--azul-osc); text-transform:uppercase; letter-spacing:1px; flex-shrink:0; }
+
+        /* Datos */
+        .datos { background:var(--gris-bg); border-bottom:2px solid var(--azul); flex-shrink:0; }
+        .dato-fila  { display:flex; border-bottom:1px solid var(--gris-lin); }
+        .dato-campo { padding:4px 12px; border-right:1px solid var(--gris-lin); flex:1; display:flex; align-items:center; min-height:28px; }
+        .dato-campo:last-child { border-right:none; }
+        .dato-label { font-size:7.5px; font-weight:800; color:var(--azul-osc); margin-right:8px; white-space:nowrap; }
+        .dato-val   { font-size:10px; font-weight:700; color:var(--negro); text-transform:uppercase; }
+
+        /* Tabla — ocupa todo el espacio restante */
+        .contenedor-tabla { flex:1; overflow:hidden; min-height:0; }
+        .tabla { width:100%; border-collapse:collapse; table-layout:fixed; }
+        .tabla th { background:var(--azul-osc); color:#fff; font-size:8.5px; padding:8px; text-align:center; text-transform:uppercase; }
+        .tabla td { padding:5px 10px; font-size:10px; border-bottom:1px solid #eee; border-right:1px solid #eee; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+        .tabla td:last-child { border-right:none; }
+        .fila-vacia td { height:32px; border-bottom:1px solid #eee; border-right:1px solid #eee; }
+
+        /* Pie */
+        .pie { display:flex; border-top:2px solid var(--azul); flex-shrink:0; }
+        .letra-box { flex:1; padding:12px; border-right:2px solid var(--azul); display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
+        .letra-val { font-weight:700; font-size:11px; color:var(--negro); text-transform:uppercase; word-break:break-word; }
+        .totales { width:230px; flex-shrink:0; }
+        .t-row   { display:flex; border-bottom:1px solid #eee; align-items:center; }
+        .t-label { flex:1; padding:7px; text-align:right; font-weight:700; font-size:9px; color:var(--azul-osc); }
+        .t-val   { width:100px; padding:7px; text-align:right; font-weight:700; font-size:11px; }
+
+        .seccion-firma { padding:20px 0 16px; background:var(--gris-bg); display:flex; flex-direction:column; align-items:center; flex-shrink:0; }
+        .firma-linea  { width:320px; border-top:2px solid var(--azul-osc); margin-bottom:8px; }
+        .firma-texto  { font-size:10px; font-weight:800; color:var(--azul-osc); text-transform:uppercase; }
+
+        /* ── PRINT: exactamente una hoja A4, sin márgenes ── */
+        @media print {
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            html, body { 
+                height: 100%; 
+                width: 100%;
+                background: white; 
+                padding: 0; 
+                margin: 0; 
+                overflow: hidden;
+            }
+            .no-print { display: none !important; }
+            .hoja {
+                position: fixed;
+                top: 0; left: 0;
+                width: 100%;
+                height: 100%;
+                box-shadow: none;
+                overflow: hidden;
+                border-top: 5px solid var(--azul) !important;
+                page-break-after: avoid;
+                page-break-inside: avoid;
+                break-after: avoid;
+                break-inside: avoid;
+            }
+            .contenedor-tabla { overflow: hidden; }
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="hoja">
+    <div class="enc">
+        <div class="enc-logo"><img src="logo.svg" alt="VEINRL Logo"></div>
+        <div class="enc-empresa">
+            <span class="giro">Compra · Venta · Renta de equipo y material médico</span>
+            <div class="nombre">VEINRADIALASER</div>
+            <div class="detalle">
+                <span><b>RFC:</b> VEI290704CFA</span>
+                <span><b>Tel:</b> 55 7160 5854</span>
+                <span><b>CP:</b> 15670, CDMX</span>
+                <span><b>Email:</b> veinradialaser1@yahoo.com</span>
+            </div>
+        </div>
+        <div class="enc-foliofecha">
+            <div class="folio-box">
+                <span id="tipo-titulo" style="font-size:7px;font-weight:bold;letter-spacing:1px;">REMISIÓN</span>
+                <span class="folio-num">A-<span id="folio">0000</span></span>
+            </div>
+            <div class="fecha-box">
+                <span style="font-size:7px;font-weight:800;">FECHA</span>
+                <span class="fecha-val" id="fecha">—</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="tipo-banner" id="tipo-banner">REMISIÓN</div>
+
+    <div class="datos">
+        <div class="dato-fila">
+            <div class="dato-campo"><span class="dato-label">HOSPITAL:</span><span class="dato-val" id="hospital">—</span></div>
+            <div class="dato-campo"><span class="dato-label">DOCTOR:</span><span class="dato-val" id="doctor">—</span></div>
+        </div>
+        <div class="dato-fila">
+            <div class="dato-campo" style="flex:1.5"><span class="dato-label">PACIENTE:</span><span class="dato-val" id="paciente">—</span></div>
+            <div class="dato-campo" style="flex:0.7"><span class="dato-label">EPISODIO:</span><span class="dato-val" id="episodio">—</span></div>
+        </div>
+        <div class="dato-fila">
+            <div class="dato-campo" style="flex:2"><span class="dato-label">SEGURO / CONVENIO:</span><span class="dato-val" id="convenio">—</span></div>
+            <div class="dato-campo" style="flex:0.8"><span class="dato-label">HABITACIÓN:</span><span class="dato-val" id="habitacion">—</span></div>
+        </div>
+    </div>
+
+    <div class="contenedor-tabla">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th style="width:46px">Cant.</th>
+                    <th style="width:115px">Referencia</th>
+                    <th style="width:105px">Lote</th>
+                    <th>Descripción</th>
+                    <th style="width:88px">Importe</th>
+                </tr>
+            </thead>
+            <tbody id="tablaProductos"></tbody>
+        </table>
+    </div>
+
+    <div class="pie">
+        <div class="letra-box">
+            <span style="font-size:8px;font-weight:800;color:var(--azul-osc);margin-bottom:4px;">CANTIDAD CON LETRA:</span>
+            <span id="cantidadLetra" class="letra-val"></span>
+        </div>
+        <div class="totales">
+            <div class="t-row"><span class="t-label">Subtotal</span><span class="t-val" id="subtotal">$0.00</span></div>
+            <div class="t-row"><span class="t-label">I.V.A. 16%</span><span class="t-val" id="iva">$0.00</span></div>
+            <div class="t-row" style="background:var(--azul-osc);color:#fff;border:none;">
+                <span class="t-label" style="color:#fff">TOTAL MXN</span>
+                <span class="t-val" id="totalGeneral" style="font-size:14px">$0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="seccion-firma">
+        <div class="firma-linea"></div>
+        <div class="firma-texto">Nombre y Firma (Agente / Recibe)</div>
+    </div>
+</div>
+
+<div class="no-print" style="text-align:center;margin-top:15px;">
+    <button onclick="window.print()"
+        style="background:var(--azul-osc);color:white;padding:12px 25px;border:none;border-radius:6px;cursor:pointer;font-weight:bold;font-size:14px;">
+        🖨️ Imprimir / Guardar PDF
+    </button>
+</div>
+
+<script>
+// ── Leer tipo desde hash (Safari-safe) ───────────────────────
+// Usamos #consumibles o #rentas porque Safari borra el query string
+const _hash = window.location.hash.replace('#', '').trim();
+const tipo  = (_hash === 'rentas' || _hash === 'consumibles') ? _hash : 'consumibles';
+
+console.log('TIPO:', tipo, '| hash:', _hash, '| href:', window.location.href);
+
+// ── Leer datos del localStorage según tipo ───────────────────
+const key      = tipo === 'rentas' ? 'pdf_rentas' : 'pdf_consumibles';
+const datos    = JSON.parse(localStorage.getItem(key) || '{}');
+const productos = datos.productos || [];
+
+console.log('KEY:', key, '| productos:', productos.length);
+
+// ── Título y banner ──────────────────────────────────────────
+if (tipo === 'rentas') {
+    document.getElementById('tipo-titulo').textContent = 'RENTAS';
+    document.getElementById('tipo-banner').textContent = '🔮 Rentas de Equipo';
+    document.title = 'Remisión — Rentas';
+} else {
+    document.getElementById('tipo-titulo').textContent = 'INSUMOS';
+    document.getElementById('tipo-banner').textContent = '🔹 Insumos y Consumibles';
+    document.title = 'Remisión — Consumibles';
+}
+
+// ── Datos de cabecera ────────────────────────────────────────
+document.getElementById('hospital').textContent   = datos.hospital   || '—';
+document.getElementById('doctor').textContent     = datos.medico     || '—';
+document.getElementById('paciente').textContent   = datos.paciente   || '—';
+document.getElementById('episodio').textContent   = datos.episodio   || '—';
+document.getElementById('habitacion').textContent = datos.habitacion || '—';
+document.getElementById('convenio').textContent   = datos.convenio  || '—';
+
+const fechaStr = datos.fecha
+    ? new Date(datos.fecha + 'T12:00:00')
+    : new Date();
+document.getElementById('fecha').textContent =
+    fechaStr.toLocaleDateString('es-MX', {day:'2-digit', month:'2-digit', year:'numeric'});
+
+// ── Folio incremental por tipo ───────────────────────────────
+const folioKey = 'folioCounter_' + (tipo || 'gen');
+const n = parseInt(localStorage.getItem(folioKey) || '0') + 1;
+localStorage.setItem(folioKey, n);
+document.getElementById('folio').textContent = String(n).padStart(4, '0');
+
+// ── Llenar tabla ─────────────────────────────────────────────
+const tbody  = document.getElementById('tablaProductos');
+const FILAS  = 20; // filas visibles máximas
+let subtotal = 0;
+
+productos.forEach(p => {
+    const cant    = parseInt(p.cantidad) || 1;
+    const precio  = parseFloat(p.precio) || 0;
+    const importe = precio * cant;
+    subtotal += importe;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+        <td style="text-align:center;font-weight:bold;">${cant}</td>
+        <td style="text-align:center;">${p.ref || ''}</td>
+        <td style="text-align:center;">${p.lote || ''}</td>
+        <td>${p.desc || ''}</td>
+        <td style="text-align:right;font-weight:bold;">$${fmt(importe)}</td>`;
+    tbody.appendChild(tr);
+});
+
+// Filas vacías para rellenar la hoja
+for (let i = productos.length; i < FILAS; i++) {
+    const tr = document.createElement('tr');
+    tr.className = 'fila-vacia';
+    tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td>';
+    tbody.appendChild(tr);
+}
+
+// ── Totales ──────────────────────────────────────────────────
+const iva   = subtotal * 0.16;
+const total = subtotal + iva;
+document.getElementById('subtotal').textContent     = '$' + fmt(subtotal);
+document.getElementById('iva').textContent          = '$' + fmt(iva);
+document.getElementById('totalGeneral').textContent = '$' + fmt(total);
+document.getElementById('cantidadLetra').textContent = numeroALetras(total);
+
+// ── Helpers ──────────────────────────────────────────────────
+function fmt(n) {
+    return (n || 0).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function numeroALetras(monto) {
+    const entero   = Math.floor(monto);
+    const centavos = Math.round((monto - entero) * 100);
+    return enLetras(entero) + ' PESOS ' + String(centavos).padStart(2,'0') + '/100 M.N.';
+}
+
+function enLetras(n) {
+    if (n === 0) return 'CERO';
+    const U = ['','UN','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ',
+               'ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE'];
+    const D = ['','','VEINTI','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'];
+    const C = ['','CIENTO','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS',
+               'SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+    if (n <= 20) return U[n];
+    if (n < 100) { const d=Math.floor(n/10),u=n%10; return d===2?(u===0?'VEINTE':'VEINTI'+U[u]):D[d]+(u?' Y '+U[u]:''); }
+    if (n === 100) return 'CIEN';
+    if (n < 1000)    return C[Math.floor(n/100)]  + (n%100  ? ' '+enLetras(n%100)  : '');
+    if (n < 2000)    return 'MIL'                 + (n%1000 ? ' '+enLetras(n%1000) : '');
+    if (n < 1000000) return enLetras(Math.floor(n/1000))+' MIL'+(n%1000?' '+enLetras(n%1000):'');
+    return n.toString();
+}
+</script>
+</body>
+</html>

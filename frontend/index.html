@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VEIN · Control de Cirugías</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ── Cápsulas ── */
+        .precio-caps{display:flex;gap:10px;margin-bottom:12px;}
+        .precio-cap{padding:8px 20px;border-radius:20px;border:2px solid #dee2e6;background:#f8f9fa;cursor:pointer;font-size:13px;font-weight:700;transition:all .2s;user-select:none;}
+        .precio-cap:hover{border-color:#007bff;}
+        .precio-cap.activo{background:#007bff;border-color:#007bff;color:#fff;}
+
+        /* ── Tabs ── */
+        .tab-menu{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+        .tab-btn{padding:8px 18px;border-radius:20px;border:2px solid #dee2e6;background:#f8f9fa;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;}
+        .tab-btn.activo{background:#007bff;border-color:#007bff;color:#fff;}
+
+        /* ── Rentas checklist ── */
+        .rentas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px;}
+        .renta-item{background:#f8f9fa;border:2px solid #e9ecef;border-radius:8px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;transition:all .2s;}
+        .renta-item:hover{border-color:#6f42c1;background:#f1f0ff;}
+        .renta-item input[type="checkbox"]{width:20px;height:20px;cursor:pointer;accent-color:#6f42c1;}
+
+        /* ── Tablas ── */
+        .seccion-tablas{display:flex;flex-direction:column;gap:20px;margin-top:15px;}
+        .tabla-titulo{color:#0056b3;margin-bottom:5px;font-size:1.1em;border-bottom:2px solid #0056b3;padding-bottom:3px;font-weight:bold;}
+        .tabla-titulo.renta-color{color:#6f42c1;border-bottom-color:#6f42c1;}
+        .bloque-totales-lista{background:#f8f9fa;padding:10px;border-radius:8px;margin-top:5px;font-size:.9em;border:1px solid #e2e8f0;}
+        .fila-total-lista{display:flex;justify-content:space-between;margin-bottom:2px;}
+
+        /* ── Botones acción ── */
+        .btn-accion{border:none;border-radius:5px;padding:4px 10px;cursor:pointer;font-size:13px;font-weight:bold;}
+        .btn-eliminar{background:#dc3545;color:#fff;}
+        .btn-editar{background:#6c757d;color:#fff;margin-right:4px;}
+        .btn-accion:hover{opacity:.85;}
+
+        /* ── Popups ── */
+        .popup-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center;}
+        .popup-overlay.visible{display:flex;}
+        .popup-box{background:#fff;border-radius:14px;padding:24px;width:92%;max-width:460px;box-shadow:0 8px 32px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto;}
+        .popup-box h4{margin:0 0 14px;font-size:1.1em;color:#333;}
+        .popup-box label{display:block;font-size:12px;color:#666;margin:8px 0 2px;}
+        .popup-box input,.popup-box select{width:100%;padding:9px 12px;border:1.5px solid #ced4da;border-radius:8px;font-size:14px;box-sizing:border-box;}
+        .popup-box input:focus{outline:none;border-color:#007bff;}
+        .popup-acciones{display:flex;gap:10px;margin-top:18px;}
+        .popup-acciones button{flex:1;padding:10px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;}
+        .btn-popup-ok{background:#007bff;color:#fff;}
+        .btn-popup-cancel{background:#e9ecef;color:#333;}
+
+        /* ── Reposición cards ── */
+        .repo-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:#fff;margin-bottom:8px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+        .repo-card.repuesto{opacity:.4;}
+        .repo-card-info{flex:1;}
+        .repo-card-nombre{font-weight:700;font-size:14px;margin-bottom:4px;}
+        .repo-card-detalle{display:flex;flex-wrap:wrap;gap:8px;}
+        .repo-card-detalle span{font-size:12px;color:#666;background:#f1f3f5;padding:2px 8px;border-radius:10px;}
+        .repo-card-btns{display:flex;flex-direction:column;gap:6px;}
+        .btn-repo-edit{background:#6c757d;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px;}
+        .btn-repo-ok{background:#e9ecef;color:#333;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:16px;font-weight:700;}
+        .btn-repo-ok.repuesto,.btn-repo-ok:hover{background:#28a745;color:#fff;}
+
+        /* ── Catálogo rows ── */
+        .cat-row{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #eee;}
+        .cat-row-info{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px;}
+        .cat-row-info small{color:#888;}
+    </style>
+</head>
+<body>
+
+<h2>VEIN · Control de Cirugías</h2>
+
+<div class="tab-menu">
+    <button class="tab-btn activo" onclick="mostrarSeccion('nueva',this)">🔪 Nueva Cirugía</button>
+    <button class="tab-btn" onclick="mostrarSeccion('reposicion',this)">📦 Reposición</button>
+    <button class="tab-btn" onclick="mostrarSeccion('catalogo',this)">⚙️ Catálogo</button>
+</div>
+
+<!-- ══════════ NUEVA CIRUGÍA ══════════ -->
+<div id="seccion-nueva">
+
+    <div class="card">
+        <h3>Datos de la Cirugía</h3>
+        <label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">Lista de precios</label>
+        <div class="precio-caps">
+            <div class="precio-cap activo" onclick="seleccionarLista('precioSanAngel',this)">San Ángel Inn</div>
+            <div class="precio-cap"        onclick="seleccionarLista('precioStarMedica',this)">Star Médica</div>
+        </div>
+        <input type="text" id="hospital"   placeholder="Hospital (aparece en la remisión)">
+        <input type="text" id="proveedor"  placeholder="N° de Proveedor">
+        <div class="flex-row">
+            <input type="text" id="convenio"  placeholder="Convenio (Seguro / Particular)">
+            <input type="text" id="episodio"  placeholder="Episodio / Folio">
+        </div>
+        <input type="text" id="paciente"  placeholder="Nombre del Paciente">
+        <input type="text" id="doctor"    placeholder="Doctor / Cirujano">
+        <div class="flex-row">
+            <input type="text" id="habitacion" placeholder="Habitación">
+            <input type="date" id="fecha-remision">
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Buscador de Productos</h3>
+        <input type="text" id="manual-buscar"
+            placeholder="🔍 Descripción o referencia..."
+            list="lista-sugerencias"
+            style="width:100%;padding:12px;border-radius:8px;border:2px solid #007bff;box-sizing:border-box;font-size:15px;margin-bottom:12px;"
+            oninput="verificarAutocompletado(this.value)">
+        <datalist id="lista-sugerencias"></datalist>
+        <button onclick="abrirCamara()" style="background:#28a745;width:100%;">📷 Escanear Código de Barras</button>
+        <div id="reader" style="display:none;margin-top:15px;"></div>
+    </div>
+
+    <div class="card" style="border:1px solid #6f42c1;background:#fbf9ff;">
+        <h3 style="color:#6f42c1;margin-top:0;">📋 Rentas de Equipo</h3>
+        <div id="contenedor-rentas-checklist" class="rentas-grid"></div>
+    </div>
+
+    <div class="card">
+        <h3>Artículos en esta Remisión</h3>
+        <div id="lista-vacia" style="color:#888;padding:10px;">¡Sin registros! Usa el buscador o checklist.</div>
+        <div id="contenedor-listas-separadas" class="seccion-tablas" style="display:none;">
+
+            <div id="bloque-consumibles">
+                <div class="tabla-titulo">🔹 Insumos / Consumibles</div>
+                <table style="width:100%;">
+                    <thead><tr>
+                        <th style="width:36px;text-align:center;">Cant.</th>
+                        <th>Descripción</th>
+                        <th style="width:90px;text-align:right;">Total</th>
+                        
+                    </tr></thead>
+                    <tbody id="cuerpo-consumibles"></tbody>
+                </table>
+                <div class="bloque-totales-lista" style="border-left:4px solid #0056b3;">
+                    <div class="fila-total-lista"><span>Subtotal:</span><span id="sub-ins-val">$0.00</span></div>
+                    <div class="fila-total-lista"><span>IVA 16%:</span><span id="iva-ins-val">$0.00</span></div>
+                    <div class="fila-total-lista" style="font-weight:bold;color:#0056b3;"><span>Total:</span><span id="tot-ins-val">$0.00</span></div>
+                </div>
+            </div>
+
+            <div id="bloque-rentas">
+                <div class="tabla-titulo renta-color">🔮 Rentas de Equipo</div>
+                <table style="width:100%;">
+                    <thead><tr>
+                        <th style="width:36px;text-align:center;">Cant.</th>
+                        <th>Descripción</th>
+                        <th style="width:90px;text-align:right;">Total</th>
+                        
+                    </tr></thead>
+                    <tbody id="cuerpo-rentas"></tbody>
+                </table>
+                <div class="bloque-totales-lista" style="border-left:4px solid #6f42c1;">
+                    <div class="fila-total-lista"><span>Subtotal:</span><span id="sub-ren-val">$0.00</span></div>
+                    <div class="fila-total-lista"><span>IVA 16%:</span><span id="iva-ren-val">$0.00</span></div>
+                    <div class="fila-total-lista" style="font-weight:bold;color:#6f42c1;"><span>Total:</span><span id="tot-ren-val">$0.00</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="btn-finalizar" onclick="generarRemision()"
+        style="display:none;margin-top:20px;background:#ffc107;color:#212529;font-size:18px;width:100%;padding:14px;border:none;border-radius:10px;cursor:pointer;font-weight:700;">
+        🖨️ Finalizar y Crear Remisión
+    </button>
+</div>
+
+<!-- ══════════ REPOSICIÓN ══════════ -->
+<div id="seccion-reposicion" style="display:none;">
+    <div class="card">
+        <h3>📦 Lista de Reposición</h3>
+        <div id="repo-vacio" style="color:#888;padding:10px;">No hay artículos pendientes de reponer. 🎉</div>
+        <div id="repo-lista"></div>
+    </div>
+</div>
+
+<!-- ══════════ CATÁLOGO ══════════ -->
+<div id="seccion-catalogo" style="display:none;">
+    <div class="card">
+        <h3>📋 Catálogo de Productos</h3>
+        <div style="display:flex;gap:10px;margin-bottom:12px;">
+            <input type="text" id="cat-filtro" placeholder="🔍 Filtrar..."
+                oninput="filtrarCatalogo(this.value)"
+                style="flex:1;padding:10px;border-radius:8px;border:1.5px solid #ced4da;box-sizing:border-box;">
+            <button onclick="abrirAgregarProducto()"
+                style="background:#28a745;color:#fff;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:700;white-space:nowrap;">
+                ➕ Nuevo
+            </button>
+        </div>
+        <div id="cat-lista" style="max-height:60vh;overflow-y:auto;"></div>
+    </div>
+</div>
+
+<!-- ══ POPUP: datos faltantes ══ -->
+<div class="popup-overlay" id="popup-faltantes">
+    <div class="popup-box">
+        <h4>📋 Completar datos</h4>
+        <div id="pf-nombre" style="font-weight:700;color:#007bff;margin-bottom:8px;"></div>
+        <div id="pf-lote-blk"><label>Lote</label><input type="text" id="pf-lote" placeholder="Ej. ABC-2024"></div>
+        <div id="pf-cad-blk"><label>Caducidad</label><input type="text" id="pf-cad" placeholder="Ej. 2026-12-31"></div>
+        <div id="pf-precio-blk"><label>Precio ($)</label><input type="number" id="pf-precio" placeholder="0.00"></div>
+        <div class="popup-acciones">
+            <button class="btn-popup-cancel" onclick="cerrarPopupFaltantes()">Cancelar</button>
+            <button class="btn-popup-ok"     onclick="confirmarFaltantes()">✅ Agregar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ POPUP: editar item tabla ══ -->
+<div class="popup-overlay" id="popup-editar">
+    <div class="popup-box">
+        <h4>✏️ Editar producto</h4>
+        <label>Descripción</label><input type="text"   id="ed-desc">
+        <label>Referencia</label> <input type="text"   id="ed-ref">
+        <label>Lote</label>       <input type="text"   id="ed-lote">
+        <label>Caducidad</label>  <input type="text"   id="ed-cad">
+        <label>Precio ($)</label> <input type="number" id="ed-precio">
+        <div class="popup-acciones">
+            <button class="btn-popup-cancel" onclick="cerrarPopupEditar()">Cancelar</button>
+            <button class="btn-popup-ok"     onclick="guardarEdicion()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ POPUP: editar reposición ══ -->
+<div class="popup-overlay" id="popup-repo-editar">
+    <div class="popup-box">
+        <h4>✏️ Editar artículo a reponer</h4>
+        <label>Descripción</label><input type="text"   id="re-desc">
+        <label>Referencia</label> <input type="text"   id="re-ref">
+        <label>Lote nuevo</label> <input type="text"   id="re-lote">
+        <label>Caducidad</label>  <input type="text"   id="re-cad">
+        <label>Cantidad</label>   <input type="number" id="re-cant" min="1" value="1">
+        <div class="popup-acciones">
+            <button class="btn-popup-cancel" onclick="cerrarPopupRepoEditar()">Cancelar</button>
+            <button class="btn-popup-ok"     onclick="guardarRepoEdicion()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ POPUP: agregar/editar catálogo ══ -->
+<div class="popup-overlay" id="popup-cat-editar">
+    <div class="popup-box">
+        <h4 id="popup-cat-titulo">✏️ Producto</h4>
+        <input type="hidden" id="cat-ed-id">
+        <label>Tipo</label>
+        <select id="cat-ed-tipo">
+            <option value="consumible">Consumible</option>
+            <option value="renta">Renta</option>
+        </select>
+        <label>Código de barras *</label>        <input type="text"   id="cat-ed-codigo" placeholder="Código único">
+        <label>Descripción *</label>   <input type="text"   id="cat-ed-desc"   placeholder="Nombre del producto">
+        <label>Referencia</label>      <input type="text"   id="cat-ed-ref"    placeholder="Referencia">
+        <label>Lote</label>            <input type="text"   id="cat-ed-lote"   placeholder="Lote actual">
+        <label>Caducidad</label>       <input type="text"   id="cat-ed-cad"    placeholder="Ej. 2027-12-31">
+        <label>Precio San Ángel ($)</label>  <input type="number" id="cat-ed-sa" placeholder="0">
+        <label>Precio Star Médica ($)</label><input type="number" id="cat-ed-sm" placeholder="0">
+        <div class="popup-acciones">
+            <button class="btn-popup-cancel" onclick="cerrarPopupCatEditar()">Cancelar</button>
+            <button class="btn-popup-ok"     onclick="guardarCatEdicion()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
